@@ -1,0 +1,18 @@
+# Python environment and caches (rebuilt with the steps in README.md)
+.venv/
+__pycache__/
+.pytest_cache/
+build/
+dist/
+
+# Local data: real attendance, backups and reports stay on this computer.
+# The application creates these folders on first start.
+Database/
+Backups/
+Exports/
+
+# Third-party driver installer: download it from the maker (wch-ic.com).
+Drivers/
+
+# Shortcuts hold paths of this computer; create_launchers.ps1 makes them.
+*.lnk
