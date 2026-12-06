@@ -37,16 +37,40 @@ function Test-Python314($command) {
     return ($LASTEXITCODE -eq 0 -and "$answer".Trim() -eq 'True')
 }
 
-# 1. Python 3.14 (the libraries are pinned to versions tested with it).
+function Find-Python314 {
+    # The launcher, then python on PATH, then the folders the python.org installer uses.
+    $candidates = @(, @('py', '-3.14')) + @(, @('python')) +
+        @(, @("$env:LOCALAPPDATA\Programs\Python\Python314\python.exe")) +
+        @(, @("$env:ProgramFiles\Python314\python.exe"))
+    foreach ($candidate in $candidates) {
+        if (Test-Python314 $candidate) { return , $candidate }
+    }
+    return $null
+}
+
+# 1. Python 3.14 (the libraries are pinned to versions tested with it; python.org's
+#    main download button may offer a newer version, so 3.14 is installed on request).
 Step 1 'البحث عن Python 3.14'
-$base = $null
-foreach ($candidate in @(, @('py', '-3.14')) + @(, @('python'))) {
-    if (Test-Python314 $candidate) { $base = $candidate; break }
+$base = Find-Python314
+if (-not $base -and -not $Test) {
+    $question = "Python 3.14 غير مثبت على هذا الجهاز، والبرنامج يحتاجه.`n`n" +
+        "هل تريد تثبيته الآن؟ يُحمَّل من مؤسسة Python الرسمية عبر winget (حوالي 30 ميغا)."
+    $options = [System.Windows.Forms.MessageBoxOptions]'RtlReading, RightAlign'
+    $answer = [System.Windows.Forms.MessageBox]::Show($question, $title, 'YesNo', 'Question', 'Button1', $options)
+    if ($answer -eq 'Yes' -and (Get-Command winget -ErrorAction SilentlyContinue)) {
+        Write-Host 'تثبيت Python 3.14...'
+        winget install --id Python.Python.3.14 -e --source winget --scope user --silent `
+            --accept-package-agreements --accept-source-agreements
+        # The installer changes PATH for new windows only; read it again for this one.
+        $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' +
+            [Environment]::GetEnvironmentVariable('Path', 'User')
+        $base = Find-Python314
+    }
 }
 if (-not $base) {
-    if (-not $Test) { Start-Process 'https://www.python.org/downloads/' }
+    if (-not $Test) { Start-Process 'https://www.python.org/downloads/release/python-31410/' }
     Stop-Setup ("لم أجد Python 3.14 على هذا الجهاز.`n`n" +
-        "ثبّته من موقع python.org (فتحته لك في المتصفح)، واختر الإصدار 3.14، " +
+        "حمّله من صفحة Python 3.14 التي فتحتها لك (Windows installer 64-bit)، " +
         "وفعّل خيار Add python.exe to PATH في أول شاشة.`n`nثم شغّل «تثبيت» مرة أخرى.")
 }
 
